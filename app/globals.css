@@ -93,15 +93,46 @@ textarea { resize: vertical; width: 100%; }
   width: 220px;
   height: 150px;
   background: var(--manila);
+  background-image: var(--paper-grain);
   border-radius: 0 var(--radius) var(--radius) var(--radius);
   box-shadow: var(--card-shadow);
   padding: 1.6rem 1rem 1rem;
   text-decoration: none;
-  transition: transform 0.15s;
 }
-.folder:nth-child(odd) { transform: rotate(-1.5deg); }
-.folder:nth-child(even) { transform: rotate(1deg); }
-.folder:hover { transform: rotate(0) translateY(-4px); }
+.folder-wrap { position: relative; transition: transform 0.15s; }
+.folder-wrap:nth-child(odd) { transform: rotate(-1.5deg); }
+.folder-wrap:nth-child(even) { transform: rotate(1deg); }
+.folder-wrap:hover { transform: rotate(0) translateY(-4px); }
+.folder { display: block; }
+
+/* Delete: a small tag that shows on hover, then an "are you sure?" slip */
+.shred-btn {
+  position: absolute;
+  bottom: 12px; left: 12px;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.7rem;
+  color: var(--string);
+  border-color: var(--string);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.folder-wrap:hover .shred-btn,
+.shred-btn:focus-visible { opacity: 1; }
+.shred-confirm {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.9rem;
+  background: var(--paper);
+  background-image: var(--paper-grain);
+  box-shadow: var(--card-shadow);
+  border: 2px dashed var(--string);
+}
+.shred-confirm p { margin: 0; font-size: 0.85rem; line-height: 1.35; }
+.shred-confirm .actions { display: flex; gap: 0.5rem; }
 .folder::before { /* the tab */
   content: "";
   position: absolute;
@@ -110,13 +141,19 @@ textarea { resize: vertical; width: 100%; }
   background: var(--manila);
   border-radius: 4px 4px 0 0;
 }
+/* Title typed straight onto the manila */
 .folder .label {
   display: block;
   font-family: var(--font-display);
-  font-size: 1.05rem;
-  background: var(--paper);
-  padding: 0.2rem 0.4rem;
-  border: 1px solid var(--manila-dark);
+  font-size: 1.15rem;
+  line-height: 1.3;
+  color: var(--ink);
+  opacity: 0.88; /* ink soaking into the paper rather than sitting on top */
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .folder .stamp {
   position: absolute;
@@ -185,13 +222,46 @@ textarea { resize: vertical; width: 100%; }
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  max-height: calc(var(--line) * 5);
-  overflow: hidden;
 }
+/* An open card can hold a lot of text, so it scrolls past ~16 lines */
+.entry-card.expanded .card-body p {
+  max-height: calc(var(--line) * 16);
+  overflow-y: auto;
+  cursor: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-faded) transparent;
+}
+/* On an open note, the ruled lines scroll along with the text */
+.entry-card.note.expanded .card-body p {
+  background-color: #fcfaf3;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(var(--line) - 1px),
+    #a9c0de calc(var(--line) - 1px) var(--line)
+  );
+  background-position: 0 -3px;
+  background-attachment: local;
+}
+.entry-card button.more.less { display: block; margin: 0.35rem 0 0 auto; }
+.entry-card button.more {
+  display: inline;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  color: var(--string);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.entry-card button.more:hover { color: var(--string-hover); background: none; }
+.entry-card.expanded { box-shadow: 0 1px 1px rgba(0,0,0,0.18), 8px 16px 22px rgba(0,0,0,0.4); }
 .entry-card .card-body p.url {
   color: #2b4f8a;
   text-decoration: underline;
   white-space: nowrap;
+  overflow: hidden;
   text-overflow: ellipsis;
 }
 
