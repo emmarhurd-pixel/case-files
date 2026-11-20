@@ -106,18 +106,45 @@ textarea { resize: vertical; width: 100%; }
 .folder { display: block; }
 
 /* Delete: a small tag that shows on hover, then an "are you sure?" slip */
-.shred-btn {
+.folder-tools {
   position: absolute;
   bottom: 12px; left: 12px;
-  padding: 0.1rem 0.45rem;
-  font-size: 0.7rem;
-  color: var(--string);
-  border-color: var(--string);
+  display: flex;
+  gap: 0.35rem;
   opacity: 0;
   transition: opacity 0.15s;
 }
-.folder-wrap:hover .shred-btn,
-.shred-btn:focus-visible { opacity: 1; }
+.folder-tools button { padding: 0.1rem 0.45rem; font-size: 0.7rem; }
+.folder-tools button.shred { color: var(--string); border-color: var(--string); }
+.folder-wrap:hover .folder-tools,
+.folder-tools:focus-within { opacity: 1; }
+
+/* Renaming: the title becomes a typed-in box right on the folder */
+.rename-field {
+  font-family: var(--font-display);
+  background: rgba(255, 255, 255, 0.55);
+  border: none;
+  border-bottom: 2px solid var(--ink);
+  border-radius: 0;
+  outline: none;
+}
+.folder .rename-field.label {
+  display: block;
+  width: 100%;
+  font-size: 1.15rem;
+  padding: 0.1rem 0.25rem;
+  opacity: 1;
+}
+.board-toolbar .rename-field {
+  margin: 0 auto 0 0.5rem;
+  width: min(480px, 50vw);
+  font-size: 1.3rem;
+  color: var(--paper);
+  background: rgba(255, 255, 255, 0.08);
+  border-bottom-color: var(--paper);
+}
+.board-toolbar h2.renameable { cursor: text; border-bottom: 1px dashed transparent; }
+.board-toolbar h2.renameable:hover { border-bottom-color: rgba(244, 236, 216, 0.5); }
 .shred-confirm {
   position: absolute;
   inset: 0;

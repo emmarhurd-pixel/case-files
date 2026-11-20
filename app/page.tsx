@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase, DEMO_OWNER_ID } from "@/lib/supabase";
+import RenameField from "@/components/RenameField";
 import type { CaseFile } from "@/lib/types";
 
 export default function DeskPage() {
@@ -15,6 +16,8 @@ export default function DeskPage() {
   const [error, setError] = useState<string | null>(null);
   // The folder currently asking "are you sure?"
   const [confirming, setConfirming] = useState<string | null>(null);
+  // The folder whose title is being edited
+  const [renaming, setRenaming] = useState<string | null>(null);
 
   async function load() {
     try {
@@ -46,6 +49,16 @@ export default function DeskPage() {
     load();
   }
 
+  async function renameCase(id: string, newTitle: string) {
+    setRenaming(null);
+    setFiles((fs) => fs.map((f) => (f.id === id ? { ...f, title: newTitle } : f)));
+    const { error } = await supabase().from("case_files").update({ title: newTitle }).eq("id", id);
+    if (error) {
+      setError(error.message);
+      load(); // put the real title back
+    }
+  }
+
   async function shredCase(id: string) {
     // Cards and strings inside are removed by the database cascade.
     // (Once uploads exist in step 2, their files in Storage need deleting here too.)
@@ -72,10 +85,23 @@ export default function DeskPage() {
       <div className="folders">
         {files.map((f) => (
           <div key={f.id} className="folder-wrap">
-            <Link href={`/case/${f.id}`} className="folder">
-              <span className="label">{f.title}</span>
-              <span className="stamp">OPEN</span>
-            </Link>
+            {renaming === f.id ? (
+              // While renaming, the folder isn't a link, so clicking the box doesn't open the case
+              <div className="folder">
+                <RenameField
+                  initial={f.title}
+                  className="label"
+                  onSave={(t) => renameCase(f.id, t)}
+                  onCancel={() => setRenaming(null)}
+                />
+                <span className="stamp">OPEN</span>
+              </div>
+            ) : (
+              <Link href={`/case/${f.id}`} className="folder">
+                <span className="label">{f.title}</span>
+                <span className="stamp">OPEN</span>
+              </Link>
+            )}
 
             {confirming === f.id ? (
               <div className="shred-confirm">
@@ -86,13 +112,16 @@ export default function DeskPage() {
                 </div>
               </div>
             ) : (
-              <button
-                className="shred-btn"
-                title="Delete this case"
-                onClick={() => setConfirming(f.id)}
-              >
-                Shred
-              </button>
+              renaming !== f.id && (
+                <div className="folder-tools">
+                  <button title="Rename this case" onClick={() => setRenaming(f.id)}>
+                    Rename
+                  </button>
+                  <button className="shred" title="Delete this case" onClick={() => setConfirming(f.id)}>
+                    Shred
+                  </button>
+                </div>
+              )
             )}
           </div>
         ))}

@@ -20,6 +20,7 @@ import "@xyflow/react/dist/style.css";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 import type { Entry, Connection, EntryType } from "@/lib/types";
 import EntryCard, { type EntryNode } from "./EntryCard";
+import RenameField from "./RenameField";
 import RedStringEdge, { type StringEdge, STRING_Z } from "./RedStringEdge";
 
 const nodeTypes = { entry: EntryCard };
@@ -46,6 +47,7 @@ function BoardInner({ caseId }: { caseId: string }) {
   const { screenToFlowPosition } = useReactFlow();
 
   const [title, setTitle] = useState("");
+  const [renaming, setRenaming] = useState(false);
   const [nodes, setNodes, onNodesChange] = useNodesState<EntryNode>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<StringEdge>([]);
   const [selectedEntry, setSelectedEntry] = useState<Entry | null>(null);
@@ -167,13 +169,39 @@ function BoardInner({ caseId }: { caseId: string }) {
     setSelectedString(null);
   }
 
+  async function renameCase(newTitle: string) {
+    const old = title;
+    setRenaming(false);
+    setTitle(newTitle);
+    const { error } = await db.from("case_files").update({ title: newTitle }).eq("id", caseId);
+    if (error) {
+      setError(error.message);
+      setTitle(old);
+    }
+  }
+
   const titleOf = (id: string) => nodes.find((n) => n.id === id)?.data.entry.title ?? "?";
 
   return (
     <div className="board-page">
       <div className="board-toolbar">
         <Link href="/">&larr; Desk</Link>
-        <h2>{title || "Loading case..."}</h2>
+        {renaming ? (
+          <RenameField
+            initial={title}
+            className="toolbar-rename"
+            onSave={renameCase}
+            onCancel={() => setRenaming(false)}
+          />
+        ) : (
+          <h2
+            className={title ? "renameable" : undefined}
+            title={title ? "Click to rename" : undefined}
+            onClick={() => title && setRenaming(true)}
+          >
+            {title || "Loading case..."}
+          </h2>
+        )}
         <button onClick={addEntry}>+ Pin a Lead</button>
       </div>
       {error && <p className="error">{error}</p>}
