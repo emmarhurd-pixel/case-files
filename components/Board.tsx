@@ -20,7 +20,7 @@ import "@xyflow/react/dist/style.css";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 import type { Entry, Connection, EntryType } from "@/lib/types";
 import EntryCard, { type EntryNode } from "./EntryCard";
-import RedStringEdge, { type StringEdge } from "./RedStringEdge";
+import RedStringEdge, { type StringEdge, STRING_Z } from "./RedStringEdge";
 
 const nodeTypes = { entry: EntryCard };
 const edgeTypes = { string: RedStringEdge };
@@ -37,6 +37,7 @@ const toEdge = (c: Connection): StringEdge => ({
   type: "string",
   source: c.from_entry,
   target: c.to_entry,
+  zIndex: STRING_Z, // strings drape over the cards, like on a real board
   data: { theory: c.theory_note },
 });
 
@@ -192,6 +193,7 @@ function BoardInner({ caseId }: { caseId: string }) {
           onPaneClick={() => { setSelectedEntry(null); setSelectedString(null); }}
           connectionMode={ConnectionMode.Loose}
           connectionLineStyle={{ stroke: "var(--string)", strokeWidth: 2.5 }}
+          elevateNodesOnSelect={false}
           deleteKeyCode={null}
           fitView
           minZoom={0.2}

@@ -31,10 +31,10 @@ function EntryCard({ data }: NodeProps<EntryNode>) {
 
       <span className="kind">{KIND_LABEL[entry.type]}</span>
       <h3>{entry.title}</h3>
-      {entry.type === "source" && entry.url && (
-        <p style={{ textDecoration: "underline" }}>{entry.url}</p>
-      )}
-      {entry.body && <p>{entry.body}</p>}
+      <div className="card-body">
+        {entry.type === "source" && entry.url && <p className="url">{entry.url}</p>}
+        {entry.body && <p>{entry.body}</p>}
+      </div>
     </div>
   );
 }
