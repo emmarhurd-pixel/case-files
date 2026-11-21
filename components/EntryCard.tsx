@@ -89,7 +89,9 @@ function EntryCard({ id, data }: NodeProps<EntryNode>) {
 
   return (
     <div
-      className={`entry-card ${entry.type} ${expanded ? "expanded" : ""}`}
+      // "kind-" prefix matters: React Flow uses plain "source" / "target" classes
+      // to find pins, so a card with class "source" was mistaken for a giant pin
+      className={`entry-card kind-${entry.type} ${expanded ? "expanded" : ""}`}
       style={{ transform: `rotate(${tiltFor(entry.id)}deg)` }}
     >
       {/* Two handles stacked under one push pin: the board uses loose

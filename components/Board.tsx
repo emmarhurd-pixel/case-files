@@ -21,7 +21,7 @@ import { supabase, supabaseConfigured } from "@/lib/supabase";
 import type { Entry, Connection, EntryType } from "@/lib/types";
 import EntryCard, { type EntryNode } from "./EntryCard";
 import RenameField from "./RenameField";
-import RedStringEdge, { type StringEdge, STRING_Z } from "./RedStringEdge";
+import RedStringEdge, { DraggingString, type StringEdge, STRING_Z } from "./RedStringEdge";
 import { BoardContext } from "./boardContext";
 import { ACCEPT, fileUrl, kindOf, problemWith, removeFiles, titleFromName, uploadEvidence } from "@/lib/storage";
 
@@ -334,7 +334,7 @@ function BoardInner({ caseId }: { caseId: string }) {
           onConnect={onConnect}
           onPaneClick={() => { setSelectedEntry(null); setSelectedString(null); }}
           connectionMode={ConnectionMode.Loose}
-          connectionLineStyle={{ stroke: "var(--string)", strokeWidth: 2.5 }}
+          connectionLineComponent={DraggingString}
           elevateNodesOnSelect={false}
           deleteKeyCode={null}
           fitView
