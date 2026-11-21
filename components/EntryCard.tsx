@@ -1,8 +1,10 @@
 "use client";
 
-import { memo, useState } from "react";
+import { memo, useContext, useState } from "react";
 import { Handle, Position, useReactFlow, type NodeProps, type Node } from "@xyflow/react";
 import type { Entry } from "@/lib/types";
+import { fileUrl } from "@/lib/storage";
+import { BoardContext } from "./boardContext";
 
 export type EntryNode = Node<{ entry: Entry }, "entry">;
 
@@ -38,9 +40,13 @@ function preview(text: string): { short: string; cut: boolean } {
   return { short, cut: short.length < text.trimEnd().length };
 }
 
+// Original file name, without the random id added on upload
+const fileNameOf = (path: string) => path.split("/").pop()?.replace(/^[0-9a-f-]{36}-/, "") ?? "";
+
 function EntryCard({ id, data }: NodeProps<EntryNode>) {
   const { entry } = data;
   const { updateNode } = useReactFlow();
+  const { view } = useContext(BoardContext);
   // Stays open until the user closes it, so several cards can be open at once
   const [expanded, setExpanded] = useState(false);
 
@@ -53,6 +59,34 @@ function EntryCard({ id, data }: NodeProps<EntryNode>) {
     updateNode(id, { zIndex: next ? EXPANDED_Z : 0 });
   }
 
+  function openViewer(e: React.MouseEvent) {
+    e.stopPropagation();
+    view(entry);
+  }
+
+  const notes = entry.body && (
+    <div className="card-body">
+      {!expanded && (
+        <p>
+          {cut ? `${short}…` : entry.body}
+          {cut && (
+            <>
+              {" "}
+              <button className="more nodrag" onClick={toggle}>more</button>
+            </>
+          )}
+        </p>
+      )}
+      {expanded && (
+        <>
+          {/* nowheel: scrolling inside a long open card scrolls the text, not the board */}
+          <p className="nowheel">{entry.body}</p>
+          <button className="more less nodrag" onClick={toggle}>show less</button>
+        </>
+      )}
+    </div>
+  );
+
   return (
     <div
       className={`entry-card ${entry.type} ${expanded ? "expanded" : ""}`}
@@ -63,29 +97,40 @@ function EntryCard({ id, data }: NodeProps<EntryNode>) {
       <Handle type="target" position={Position.Top} className="pin" />
       <Handle type="source" position={Position.Top} className="pin" />
 
-      <span className="kind">{KIND_LABEL[entry.type]}</span>
-      <h3>{entry.title}</h3>
-      <div className="card-body">
-        {entry.type === "source" && entry.url && <p className="url">{entry.url}</p>}
-        {entry.body && !expanded && (
-          <p>
-            {cut ? `${short}…` : entry.body}
-            {cut && (
-              <>
-                {" "}
-                <button className="more nodrag" onClick={toggle}>more</button>
-              </>
-            )}
-          </p>
-        )}
-        {entry.body && expanded && (
-          <>
-            {/* nowheel: scrolling inside a long open card scrolls the text, not the board */}
-            <p className="nowheel">{entry.body}</p>
-            <button className="more less nodrag" onClick={toggle}>show less</button>
-          </>
-        )}
-      </div>
+      {entry.type === "image" && entry.file_path ? (
+        // Polaroid: photo on top, title written on the strip below
+        <>
+          <div className="photo">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={fileUrl(entry.file_path)} alt={entry.title} draggable={false} loading="lazy" />
+          </div>
+          <h3 className="caption">{entry.title}</h3>
+          {notes}
+          <button className="more view nodrag" onClick={openViewer}>enlarge</button>
+        </>
+      ) : entry.type === "pdf" && entry.file_path ? (
+        // Stapled document: typed header, faint lines of "text", the file name
+        <>
+          <span className="kind">{KIND_LABEL.pdf}</span>
+          <h3>{entry.title}</h3>
+          <div className="doc-lines" aria-hidden>
+            <span /><span /><span /><span />
+          </div>
+          <p className="file-name">{fileNameOf(entry.file_path)}</p>
+          {notes}
+          <button className="more view nodrag" onClick={openViewer}>read document</button>
+        </>
+      ) : (
+        <>
+          <span className="kind">{KIND_LABEL[entry.type]}</span>
+          <h3>{entry.title}</h3>
+          {entry.type === "source" && entry.url && (
+            <div className="card-body"><p className="url">{entry.url}</p></div>
+          )}
+          {notes}
+          {entry.type === "note" && !entry.body && <div className="card-body" />}
+        </>
+      )}
     </div>
   );
 }

@@ -8,7 +8,7 @@ A desktop-first web app for going down rabbit holes. Each rabbit hole is a case 
 
 1. **Install:** `npm install`
 2. **Make a Supabase project** at supabase.com (the free tier is plenty).
-3. **Run the schema:** open the SQL Editor in Supabase, paste in `supabase/schema.sql`, and run it.
+3. **Run the schema:** open the SQL Editor in Supabase, paste in `supabase/schema.sql`, and run it. Then do the same with `supabase/storage.sql`, which creates the `evidence` bucket for photos and PDFs.
 4. **Add your keys:** `cp .env.local.example .env.local`, then fill in the URL and anon (publishable) key from Project Settings > API.
 5. **Run:** `npm run dev` and open http://localhost:3000
 
@@ -38,6 +38,7 @@ components/RedStringEdge.tsx  sagging red string
 app/globals.css           theme tokens + all case-file styling
 lib/                      Supabase client + types
 supabase/schema.sql       database
+supabase/storage.sql      file storage for photos + PDFs
 ```
 
 ## Notes

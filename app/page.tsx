@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase, DEMO_OWNER_ID } from "@/lib/supabase";
 import RenameField from "@/components/RenameField";
+import { removeFiles } from "@/lib/storage";
 import type { CaseFile } from "@/lib/types";
 
 export default function DeskPage() {
@@ -60,10 +61,24 @@ export default function DeskPage() {
   }
 
   async function shredCase(id: string) {
-    // Cards and strings inside are removed by the database cascade.
-    // (Once uploads exist in step 2, their files in Storage need deleting here too.)
+    // Find the case's photos and PDFs first: once the case is deleted,
+    // the database cascade removes its cards (and the record of those files).
+    const { data: withFiles, error: findError } = await supabase()
+      .from("entries")
+      .select("file_path")
+      .eq("case_file_id", id)
+      .not("file_path", "is", null);
+    if (findError) return setError(findError.message);
+
+    // Cards and strings inside are removed by the database cascade
     const { error } = await supabase().from("case_files").delete().eq("id", id);
     if (error) return setError(error.message);
+
+    try {
+      await removeFiles((withFiles ?? []).map((e) => e.file_path));
+    } catch (err) {
+      setError((err as Error).message);
+    }
     setConfirming(null);
     setFiles((fs) => fs.filter((f) => f.id !== id));
   }

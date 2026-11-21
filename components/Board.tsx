@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ReactFlow,
@@ -22,6 +22,8 @@ import type { Entry, Connection, EntryType } from "@/lib/types";
 import EntryCard, { type EntryNode } from "./EntryCard";
 import RenameField from "./RenameField";
 import RedStringEdge, { type StringEdge, STRING_Z } from "./RedStringEdge";
+import { BoardContext } from "./boardContext";
+import { ACCEPT, fileUrl, kindOf, problemWith, removeFiles, titleFromName, uploadEvidence } from "@/lib/storage";
 
 const nodeTypes = { entry: EntryCard };
 const edgeTypes = { string: RedStringEdge };
@@ -53,6 +55,10 @@ function BoardInner({ caseId }: { caseId: string }) {
   const [selectedEntry, setSelectedEntry] = useState<Entry | null>(null);
   const [selectedString, setSelectedString] = useState<Connection | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<Entry | null>(null); // evidence viewer
+  const [uploading, setUploading] = useState(0);
+  const [dropping, setDropping] = useState(false); // files dragged over the board
+  const fileInput = useRef<HTMLInputElement>(null);
 
   // ---------- Load the case ----------
   useEffect(() => {
@@ -73,6 +79,13 @@ function BoardInner({ caseId }: { caseId: string }) {
   }, [caseId, db, setNodes, setEdges]);
 
   // ---------- Cards ----------
+  // Where a new card goes in the case report: after everything else.
+  // (A small whole number: the database column holds up to about 2 billion.)
+  const nextOrder = useCallback(
+    () => nodes.reduce((max, n) => Math.max(max, n.data.entry.notebook_order), -1) + 1,
+    [nodes]
+  );
+
   const addEntry = useCallback(async () => {
     const center = screenToFlowPosition({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
     const { data, error } = await db
@@ -83,7 +96,7 @@ function BoardInner({ caseId }: { caseId: string }) {
         title: "New lead",
         board_x: center.x - 100 + Math.random() * 60,
         board_y: center.y - 60 + Math.random() * 60,
-        notebook_order: nodes.length,
+        notebook_order: nextOrder(),
       })
       .select()
       .single();
@@ -91,7 +104,79 @@ function BoardInner({ caseId }: { caseId: string }) {
     setNodes((ns) => [...ns, toNode(data as Entry)]);
     setSelectedString(null);
     setSelectedEntry(data as Entry);
-  }, [db, caseId, nodes.length, screenToFlowPosition, setNodes]);
+  }, [db, caseId, nextOrder, screenToFlowPosition, setNodes]);
+
+  // ---------- Uploads (images + PDFs) ----------
+  // Each file is uploaded to Storage, then becomes a card. Cards land where
+  // the files were dropped, or in the middle of the screen from the button.
+  const addFiles = useCallback(
+    async (files: File[], screenPoint?: { x: number; y: number }) => {
+      if (files.length === 0) return;
+      const problems = files.map(problemWith).filter(Boolean);
+      const usable = files.filter((f) => !problemWith(f));
+      setError(problems.length ? problems.join(" ") : null);
+
+      const origin = screenToFlowPosition(
+        screenPoint ?? { x: window.innerWidth / 2, y: window.innerHeight / 2 }
+      );
+      setUploading((n) => n + usable.length);
+      const firstOrder = nextOrder();
+
+      await Promise.all(
+        usable.map(async (file, i) => {
+          try {
+            const path = await uploadEvidence(caseId, file);
+            const { data, error } = await db
+              .from("entries")
+              .insert({
+                case_file_id: caseId,
+                type: kindOf(file),
+                title: titleFromName(file.name),
+                file_path: path,
+                // several files at once are laid out in rows of 4, side by side
+                board_x: origin.x - 105 + (i % 4) * 250,
+                board_y: origin.y - 40 + Math.floor(i / 4) * 320,
+                notebook_order: firstOrder + i,
+              })
+              .select()
+              .single();
+            if (error) {
+              await removeFiles([path]); // don't leave an orphaned file behind
+              throw new Error(error.message);
+            }
+            setNodes((ns) => [...ns, toNode(data as Entry)]);
+          } catch (err) {
+            setError((err as Error).message);
+          } finally {
+            setUploading((n) => n - 1);
+          }
+        })
+      );
+    },
+    [db, caseId, screenToFlowPosition, setNodes, nextOrder]
+  );
+
+  function onDragOver(e: React.DragEvent) {
+    if (!e.dataTransfer.types.includes("Files")) return;
+    e.preventDefault(); // allows dropping
+    e.dataTransfer.dropEffect = "copy";
+    setDropping(true);
+  }
+
+  function onDrop(e: React.DragEvent) {
+    if (!e.dataTransfer.types.includes("Files")) return;
+    e.preventDefault(); // stop the browser from opening the file
+    setDropping(false);
+    addFiles(Array.from(e.dataTransfer.files), { x: e.clientX, y: e.clientY });
+  }
+
+  // Esc closes the viewer
+  useEffect(() => {
+    if (!viewing) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setViewing(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [viewing]);
 
   const onNodeDragStop: OnNodeDrag<EntryNode> = useCallback(
     (_, node) => {
@@ -117,8 +202,11 @@ function BoardInner({ caseId }: { caseId: string }) {
   }
 
   async function deleteEntry(id: string) {
+    const filePath = nodes.find((n) => n.id === id)?.data.entry.file_path;
     const { error } = await db.from("entries").delete().eq("id", id);
     if (error) return setError(error.message);
+    // Burn the stored photo / PDF too, so it doesn't sit in Storage forever
+    removeFiles([filePath]).catch((err) => setError(err.message));
     // Strings attached to it are removed by the database cascade too
     setNodes((ns) => ns.filter((n) => n.id !== id));
     setEdges((es) => es.filter((e) => e.source !== id && e.target !== id));
@@ -202,11 +290,37 @@ function BoardInner({ caseId }: { caseId: string }) {
             {title || "Loading case..."}
           </h2>
         )}
-        <button onClick={addEntry}>+ Pin a Lead</button>
+        <div className="toolbar-actions">
+          {uploading > 0 && <span className="uploading">Filing {uploading} item{uploading > 1 ? "s" : ""}…</span>}
+          <button onClick={() => fileInput.current?.click()}>+ Add Evidence</button>
+          <button onClick={addEntry}>+ Pin a Lead</button>
+        </div>
+        <input
+          ref={fileInput}
+          type="file"
+          accept={ACCEPT}
+          multiple
+          hidden
+          onChange={(e) => {
+            addFiles(Array.from(e.target.files ?? []));
+            e.target.value = ""; // so the same file can be picked again
+          }}
+        />
       </div>
       {error && <p className="error">{error}</p>}
 
-      <div className="cork" style={{ position: "relative" }}>
+      <BoardContext.Provider value={{ view: setViewing }}>
+      <div
+        className={`cork ${dropping ? "dropping" : ""}`}
+        style={{ position: "relative" }}
+        onDragOver={onDragOver}
+        onDragLeave={(e) => {
+          // only when leaving the board itself, not moving between cards
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false);
+        }}
+        onDrop={onDrop}
+      >
+        {dropping && <div className="drop-hint">Drop photos or PDFs to pin them here</div>}
         <ReactFlow
           nodes={nodes}
           edges={edges}
@@ -235,6 +349,7 @@ function BoardInner({ caseId }: { caseId: string }) {
             entry={selectedEntry}
             onSave={saveEntry}
             onDelete={deleteEntry}
+            onView={setViewing}
             onClose={() => setSelectedEntry(null)}
           />
         )}
@@ -251,6 +366,9 @@ function BoardInner({ caseId }: { caseId: string }) {
           />
         )}
       </div>
+      </BoardContext.Provider>
+
+      {viewing && <EvidenceViewer entry={viewing} onClose={() => setViewing(null)} />}
     </div>
   );
 }
@@ -258,13 +376,15 @@ function BoardInner({ caseId }: { caseId: string }) {
 // ---------- Panels ----------
 
 function EntryPanel({
-  entry, onSave, onDelete, onClose,
+  entry, onSave, onDelete, onView, onClose,
 }: {
   entry: Entry;
   onSave: (e: Entry) => void;
   onDelete: (id: string) => void;
+  onView: (e: Entry) => void;
   onClose: () => void;
 }) {
+  const isFile = entry.type === "image" || entry.type === "pdf";
   const [draft, setDraft] = useState(entry);
   const set = <K extends keyof Entry>(k: K, v: Entry[K]) => setDraft((d) => ({ ...d, [k]: v }));
 
@@ -274,12 +394,23 @@ function EntryPanel({
       <label>Title</label>
       <input value={draft.title} onChange={(e) => set("title", e.target.value)} />
 
-      <label>Type</label>
-      <select value={draft.type} onChange={(e) => set("type", e.target.value as EntryType)}>
-        <option value="note">Note</option>
-        <option value="source">Source</option>
-        {/* image + pdf arrive with uploads in build step 2 */}
-      </select>
+      {isFile ? (
+        // Photos and documents stay what they are; only their title + notes change
+        <>
+          <label>{entry.type === "image" ? "Photo" : "Document"}</label>
+          <button type="button" onClick={() => onView(entry)}>
+            {entry.type === "image" ? "Enlarge photo" : "Read document"}
+          </button>
+        </>
+      ) : (
+        <>
+          <label>Type</label>
+          <select value={draft.type} onChange={(e) => set("type", e.target.value as EntryType)}>
+            <option value="note">Note</option>
+            <option value="source">Source</option>
+          </select>
+        </>
+      )}
 
       {draft.type === "source" && (
         <>
@@ -332,6 +463,30 @@ function TheoryPanel({
         <button onClick={onClose}>Cancel</button>
         <span className="spacer" />
         <button className="danger" onClick={() => onCut(conn.id)}>Cut String</button>
+      </div>
+    </div>
+  );
+}
+
+// ---------- Evidence viewer ----------
+// Full-screen look at a photo, or a PDF read right inside the app.
+function EvidenceViewer({ entry, onClose }: { entry: Entry; onClose: () => void }) {
+  if (!entry.file_path) return null;
+  const url = fileUrl(entry.file_path);
+  return (
+    <div className="viewer" onClick={onClose}>
+      <div className={`viewer-frame ${entry.type}`} onClick={(e) => e.stopPropagation()}>
+        <div className="viewer-bar">
+          <h3>{entry.title}</h3>
+          <a href={url} target="_blank" rel="noreferrer">Open in new tab</a>
+          <button onClick={onClose}>Close</button>
+        </div>
+        {entry.type === "image" ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={url} alt={entry.title} />
+        ) : (
+          <iframe src={url} title={entry.title} />
+        )}
       </div>
     </div>
   );

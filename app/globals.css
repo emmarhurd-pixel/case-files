@@ -204,6 +204,43 @@ textarea { resize: vertical; width: 100%; }
 }
 .board-toolbar h2 { margin: 0 auto 0 0.5rem; font-size: 1.3rem; }
 .board-toolbar a { text-decoration: none; font-family: var(--font-display); }
+.toolbar-actions { display: flex; align-items: center; gap: 0.5rem; }
+.toolbar-actions .uploading { font-size: 0.85rem; opacity: 0.85; }
+
+/* Dragging files over the board */
+.cork.dropping { outline: 3px dashed var(--paper); outline-offset: -22px; }
+.drop-hint {
+  position: absolute; top: 34px; left: 50%;
+  transform: translateX(-50%) rotate(-1deg);
+  z-index: 20;
+  pointer-events: none;
+  padding: 0.4rem 1rem;
+  font-family: var(--font-display);
+  background: var(--paper);
+  box-shadow: var(--card-shadow);
+}
+
+/* ---------- Evidence viewer ---------- */
+.viewer {
+  position: fixed; inset: 0;
+  z-index: 50;
+  display: grid; place-items: center;
+  background: rgba(20, 14, 9, 0.82);
+}
+.viewer-frame {
+  display: flex; flex-direction: column;
+  max-width: 92vw; max-height: 92vh;
+  padding: 0.75rem;
+  background: var(--paper);
+  background-image: var(--paper-grain);
+  box-shadow: 8px 16px 40px rgba(0,0,0,0.6);
+}
+.viewer-frame.pdf { width: min(1000px, 92vw); height: 92vh; }
+.viewer-bar { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.6rem; }
+.viewer-bar h3 { margin: 0 auto 0 0; font-size: 1.1rem; }
+.viewer-bar a { color: var(--ink); font-size: 0.85rem; }
+.viewer-frame img { max-width: 100%; max-height: calc(92vh - 4.5rem); object-fit: contain; display: block; margin: 0 auto; }
+.viewer-frame iframe { flex: 1; width: 100%; border: 1px solid var(--paper-shade); background: #fff; }
 .cork {
   flex: 1;
   background-color: var(--cork);
@@ -314,9 +351,58 @@ textarea { resize: vertical; width: 100%; }
   box-shadow: 1px 1px 1px rgba(0,0,0,0.25);
 }
 /* image = polaroid (used in build step 2) */
-.entry-card.image { background-color: #fdfdfb; padding-bottom: 2.2rem; }
+.entry-card.image {
+  background-color: #fdfdfb;
+  padding: 12px 12px 0.7rem;
+}
+.entry-card .photo {
+  aspect-ratio: 1;
+  background: #1d1a17;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.15);
+}
+.entry-card .photo img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: sepia(0.12) contrast(1.04); /* a little bit of old film */
+  pointer-events: none;
+}
+.entry-card h3.caption {
+  padding: 0.55rem 0 0.1rem;
+  text-align: center;
+  font-size: 1rem;
+}
 /* pdf = stapled pages (used in build step 2) */
-.entry-card.pdf { box-shadow: 0 1px 1px rgba(0,0,0,0.18), 3px 6px 10px rgba(0,0,0,0.32), 5px 5px 0 -1px var(--paper-shade), 5px 5px 0 0 var(--ink-faded); }
+.entry-card.pdf {
+  background-color: #fbfbf7;
+  /* the pages stacked underneath */
+  box-shadow:
+    0 1px 1px rgba(0,0,0,0.18), 3px 6px 10px rgba(0,0,0,0.32),
+    4px 4px 0 -1px #f1ece0, 4px 4px 0 0 rgba(0,0,0,0.18),
+    8px 8px 0 -1px #e9e3d4, 8px 8px 0 0 rgba(0,0,0,0.15);
+}
+.entry-card.pdf::after { /* staple in the corner */
+  content: "";
+  position: absolute; top: 12px; left: 8px;
+  width: 20px; height: 3px;
+  background: linear-gradient(#e2e2e2, #8a8a8a);
+  border-radius: 1px;
+  transform: rotate(-38deg);
+  box-shadow: 0 1px 1px rgba(0,0,0,0.45);
+}
+.entry-card .doc-lines { display: grid; gap: 6px; margin: 0.35rem 0 0.55rem; }
+.entry-card .doc-lines span { height: 4px; background: #d9d3c4; border-radius: 1px; }
+.entry-card .doc-lines span:nth-child(2) { width: 92%; }
+.entry-card .doc-lines span:nth-child(3) { width: 97%; }
+.entry-card .doc-lines span:nth-child(4) { width: 58%; }
+.entry-card .file-name {
+  margin: 0 0 0.3rem;
+  font-size: 0.7rem;
+  color: var(--ink-faded);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.entry-card button.more.view { display: block; margin: 0.35rem 0 0 auto; }
 
 /* ---------- Push pin (the card's connection handle) ---------- */
 .pin.react-flow__handle {
