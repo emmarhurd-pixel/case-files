@@ -7,7 +7,9 @@ import {
   type Edge,
 } from "@xyflow/react";
 
-export type StringEdge = Edge<{ theory: string }, "string">;
+// "string" = a red string of theory (saved); "reference" = a dotted thread
+// drawn automatically when one note links to another with [[Title]]
+export type StringEdge = Edge<{ theory: string }, "string" | "reference">;
 
 type Pt = { x: number; y: number };
 
@@ -58,9 +60,9 @@ function PinHead({ x, y }: Pt) {
 // The hanging curve between two points. A quadratic curve's lowest point
 // sits halfway between the endpoints' midpoint and the control point,
 // so the control point is pushed down by twice the sag we want.
-function hang(p0: Pt, p1: Pt) {
+function hang(p0: Pt, p1: Pt, slack = 0.1) {
   const length = Math.hypot(p1.x - p0.x, p1.y - p0.y);
-  const sag = Math.min(70, length * 0.1);
+  const sag = Math.min(70, length * slack);
   const mid = { x: (p0.x + p1.x) / 2, y: (p0.y + p1.y) / 2 };
   const ctrl = { x: mid.x, y: mid.y + sag * 2 };
   return {
@@ -93,6 +95,22 @@ export function DraggingString({ fromNode, fromHandle, toX, toY }: ConnectionLin
       <PinHead {...p0} />
       <PinShine />
     </g>
+  );
+}
+
+// Dotted thread between two cards whose notes reference each other.
+// Thinner, darker and tighter than red string, and not clickable.
+export function ReferenceThread({ sourceX, sourceY, targetX, targetY }: EdgeProps<StringEdge>) {
+  const p0 = { x: sourceX, y: sourceY + PIN_RADIUS };
+  const p1 = { x: targetX, y: targetY + PIN_RADIUS };
+  const { path } = hang(p0, p1, 0.04);
+  return (
+    <>
+      <path d={path} className="ref-thread" />
+      <PinHead {...p0} />
+      <PinHead {...p1} />
+      <PinShine />
+    </>
   );
 }
 

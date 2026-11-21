@@ -5,6 +5,7 @@ import { Handle, Position, useReactFlow, type NodeProps, type Node } from "@xyfl
 import type { Entry } from "@/lib/types";
 import { fileUrl } from "@/lib/storage";
 import { BoardContext } from "./boardContext";
+import { stripRefs } from "@/lib/references";
 
 export type EntryNode = Node<{ entry: Entry }, "entry">;
 
@@ -50,7 +51,9 @@ function EntryCard({ id, data }: NodeProps<EntryNode>) {
   // Stays open until the user closes it, so several cards can be open at once
   const [expanded, setExpanded] = useState(false);
 
-  const { short, cut } = preview(entry.body);
+  // [[References]] show as plain titles on the card (they're links in the report)
+  const text = stripRefs(entry.body);
+  const { short, cut } = preview(text);
 
   function toggle(e: React.MouseEvent) {
     e.stopPropagation(); // don't open the edit panel
@@ -68,7 +71,7 @@ function EntryCard({ id, data }: NodeProps<EntryNode>) {
     <div className="card-body">
       {!expanded && (
         <p>
-          {cut ? `${short}…` : entry.body}
+          {cut ? `${short}…` : text}
           {cut && (
             <>
               {" "}
@@ -80,7 +83,7 @@ function EntryCard({ id, data }: NodeProps<EntryNode>) {
       {expanded && (
         <>
           {/* nowheel: scrolling inside a long open card scrolls the text, not the board */}
-          <p className="nowheel">{entry.body}</p>
+          <p className="nowheel">{text}</p>
           <button className="more less nodrag" onClick={toggle}>show less</button>
         </>
       )}

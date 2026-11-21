@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ReactFlow,
@@ -21,12 +21,16 @@ import { supabase, supabaseConfigured } from "@/lib/supabase";
 import type { Entry, Connection, EntryType } from "@/lib/types";
 import EntryCard, { type EntryNode } from "./EntryCard";
 import RenameField from "./RenameField";
-import RedStringEdge, { DraggingString, type StringEdge, STRING_Z } from "./RedStringEdge";
+import RedStringEdge, { DraggingString, ReferenceThread, type StringEdge, STRING_Z } from "./RedStringEdge";
+import CaseTabs from "./CaseTabs";
+import EvidenceViewer from "./EvidenceViewer";
+import ReferencePicker from "./ReferencePicker";
+import { insertAtCursor, referencedIds, renameReferences } from "@/lib/references";
 import { BoardContext } from "./boardContext";
-import { ACCEPT, fileUrl, kindOf, problemWith, removeFiles, titleFromName, uploadEvidence } from "@/lib/storage";
+import { ACCEPT, kindOf, problemWith, removeFiles, titleFromName, uploadEvidence } from "@/lib/storage";
 
 const nodeTypes = { entry: EntryCard };
-const edgeTypes = { string: RedStringEdge };
+const edgeTypes = { string: RedStringEdge, reference: ReferenceThread };
 
 const toNode = (e: Entry): EntryNode => ({
   id: e.id,
@@ -170,13 +174,6 @@ function BoardInner({ caseId }: { caseId: string }) {
     addFiles(Array.from(e.dataTransfer.files), { x: e.clientX, y: e.clientY });
   }
 
-  // Esc closes the viewer
-  useEffect(() => {
-    if (!viewing) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setViewing(null);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [viewing]);
 
   const onNodeDragStop: OnNodeDrag<EntryNode> = useCallback(
     (_, node) => {
@@ -195,11 +192,55 @@ function BoardInner({ caseId }: { caseId: string }) {
 
   async function saveEntry(entry: Entry) {
     const { id, title, body, type, url, saved_copy } = entry;
+    const before = nodes.find((n) => n.id === id)?.data.entry;
     const { error } = await db.from("entries").update({ title, body, type, url, saved_copy }).eq("id", id);
     if (error) return setError(error.message);
     setNodes((ns) => ns.map((n) => (n.id === id ? { ...n, data: { entry: { ...n.data.entry, ...entry } } } : n)));
     setSelectedEntry(null);
+
+    // Renamed? Point every [[Old Title]] in the other notes at the new title
+    if (before && before.title !== title) {
+      try {
+        const others = nodes.filter((n) => n.id !== id).map((n) => n.data.entry);
+        const changed = await renameReferences(db, others, before.title, title);
+        setNodes((ns) =>
+          ns.map((n) => {
+            const c = changed.find((e) => e.id === n.id);
+            return c ? { ...n, data: { entry: c } } : n;
+          })
+        );
+      } catch (err) {
+        setError((err as Error).message);
+      }
+    }
   }
+
+  // Dotted threads: drawn automatically wherever a note links to another
+  // card with [[Title]]. They aren't saved; they follow the notes.
+  const allEdges = useMemo(() => {
+    const entries = nodes.map((n) => n.data.entry);
+    const seen = new Set<string>();
+    const threads: StringEdge[] = [];
+    for (const e of entries) {
+      for (const target of referencedIds(e, entries)) {
+        const key = [e.id, target].sort().join("|");
+        if (seen.has(key)) continue;
+        seen.add(key);
+        threads.push({
+          id: `ref-${key}`,
+          type: "reference",
+          source: e.id,
+          target,
+          zIndex: STRING_Z - 1, // just under the red strings
+          selectable: false,
+          deletable: false,
+          focusable: false,
+          data: { theory: "" },
+        });
+      }
+    }
+    return [...edges, ...threads];
+  }, [nodes, edges]);
 
   async function deleteEntry(id: string) {
     const filePath = nodes.find((n) => n.id === id)?.data.entry.file_path;
@@ -233,6 +274,7 @@ function BoardInner({ caseId }: { caseId: string }) {
   );
 
   const onEdgeClick: EdgeMouseHandler<StringEdge> = useCallback((_, edge) => {
+    if (edge.type !== "string") return; // dotted reference threads have no theory
     setSelectedEntry(null);
     setSelectedString({
       id: edge.id,
@@ -290,6 +332,7 @@ function BoardInner({ caseId }: { caseId: string }) {
             {title || "Loading case..."}
           </h2>
         )}
+        <CaseTabs caseId={caseId} active="board" />
         <div className="toolbar-actions">
           {uploading > 0 && <span className="uploading">Filing {uploading} item{uploading > 1 ? "s" : ""}…</span>}
           <button onClick={() => fileInput.current?.click()}>+ Add Evidence</button>
@@ -323,7 +366,7 @@ function BoardInner({ caseId }: { caseId: string }) {
         {dropping && <div className="drop-hint">Drop photos or PDFs to pin them here</div>}
         <ReactFlow
           nodes={nodes}
-          edges={edges}
+          edges={allEdges}
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
           onNodesChange={onNodesChange}
@@ -350,6 +393,7 @@ function BoardInner({ caseId }: { caseId: string }) {
             onSave={saveEntry}
             onDelete={deleteEntry}
             onView={setViewing}
+            entries={nodes.map((n) => n.data.entry)}
             onClose={() => setSelectedEntry(null)}
           />
         )}
@@ -376,14 +420,16 @@ function BoardInner({ caseId }: { caseId: string }) {
 // ---------- Panels ----------
 
 function EntryPanel({
-  entry, onSave, onDelete, onView, onClose,
+  entry, entries, onSave, onDelete, onView, onClose,
 }: {
   entry: Entry;
+  entries: Entry[];
   onSave: (e: Entry) => void;
   onDelete: (id: string) => void;
   onView: (e: Entry) => void;
   onClose: () => void;
 }) {
+  const notes = useRef<HTMLTextAreaElement>(null);
   const isFile = entry.type === "image" || entry.type === "pdf";
   const [draft, setDraft] = useState(entry);
   const set = <K extends keyof Entry>(k: K, v: Entry[K]) => setDraft((d) => ({ ...d, [k]: v }));
@@ -421,8 +467,15 @@ function EntryPanel({
         </>
       )}
 
-      <label>Notes</label>
-      <textarea rows={6} value={draft.body} onChange={(e) => set("body", e.target.value)} />
+      <div className="editor-label-row">
+        <label>Notes</label>
+        <ReferencePicker
+          entries={entries}
+          exclude={entry.id}
+          onPick={(ref) => notes.current && set("body", insertAtCursor(notes.current, ref))}
+        />
+      </div>
+      <textarea ref={notes} rows={6} value={draft.body} onChange={(e) => set("body", e.target.value)} />
 
       <div className="actions">
         <button onClick={() => onSave(draft)}>File It</button>
@@ -463,30 +516,6 @@ function TheoryPanel({
         <button onClick={onClose}>Cancel</button>
         <span className="spacer" />
         <button className="danger" onClick={() => onCut(conn.id)}>Cut String</button>
-      </div>
-    </div>
-  );
-}
-
-// ---------- Evidence viewer ----------
-// Full-screen look at a photo, or a PDF read right inside the app.
-function EvidenceViewer({ entry, onClose }: { entry: Entry; onClose: () => void }) {
-  if (!entry.file_path) return null;
-  const url = fileUrl(entry.file_path);
-  return (
-    <div className="viewer" onClick={onClose}>
-      <div className={`viewer-frame ${entry.type}`} onClick={(e) => e.stopPropagation()}>
-        <div className="viewer-bar">
-          <h3>{entry.title}</h3>
-          <a href={url} target="_blank" rel="noreferrer">Open in new tab</a>
-          <button onClick={onClose}>Close</button>
-        </div>
-        {entry.type === "image" ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={url} alt={entry.title} />
-        ) : (
-          <iframe src={url} title={entry.title} />
-        )}
       </div>
     </div>
   );

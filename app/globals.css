@@ -467,3 +467,152 @@ textarea { resize: vertical; width: 100%; }
 .slip .actions { display: flex; gap: 0.5rem; margin-top: 1rem; }
 .slip .actions .spacer { flex: 1; }
 .error { color: #ffd6d6; background: #6b1010; padding: 0.6rem 1rem; font-family: var(--font-body); }
+
+/* ---------- Corkboard / Case Report tabs ---------- */
+.case-tabs { display: flex; gap: 0.25rem; margin-right: 0.5rem; }
+.case-tabs a {
+  padding: 0.3rem 0.75rem;
+  font-size: 0.9rem;
+  color: var(--paper);
+  opacity: 0.7;
+  border-bottom: 2px solid transparent;
+}
+.case-tabs a:hover { opacity: 1; }
+.case-tabs a.active { opacity: 1; border-bottom-color: var(--string); }
+
+/* ---------- Dotted reference threads on the corkboard ---------- */
+.ref-thread {
+  fill: none;
+  stroke: #2c2c35;
+  stroke-width: 1.6;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+/* Picking a section to link to, in the editors */
+.editor-label-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.5rem; }
+.ref-picker { font-size: 0.8rem; padding: 0.15rem 0.3rem; max-width: 60%; margin-bottom: 0.25rem; }
+.editor-hint { margin: 0.25rem 0 0; font-size: 0.75rem; color: var(--ink-faded); }
+
+/* ---------- Case report ---------- */
+.report-page { height: 100vh; display: flex; flex-direction: column; background: var(--desk); }
+.report-scroll { flex: 1; overflow-y: auto; padding: 2.5rem 1rem 4rem; }
+.report-paper {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 3rem 3.5rem 3.5rem;
+  background: var(--paper);
+  background-image: var(--paper-grain);
+  box-shadow: 0 2px 2px rgba(0,0,0,0.2), 8px 14px 30px rgba(0,0,0,0.45);
+  line-height: 1.6;
+}
+
+.report-header { border-bottom: 2px solid var(--ink); padding-bottom: 1rem; margin-bottom: 1.5rem; }
+.report-stamp {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--string);
+  border: 2px solid var(--string);
+  transform: rotate(-2deg);
+  opacity: 0.85;
+}
+.report-header h1 { margin: 0.6rem 0 0.2rem; font-size: 2rem; line-height: 1.2; }
+.report-meta { margin: 0; font-size: 0.85rem; color: var(--ink-faded); }
+.report-empty { font-style: italic; color: var(--ink-faded); }
+
+.report-contents { margin-bottom: 2rem; }
+.report-contents h2,
+.section-strings h3 {
+  margin: 0 0 0.4rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ink-faded);
+}
+.report-contents ol { margin: 0; padding-left: 1.6rem; }
+.report-contents li { margin: 0.1rem 0; }
+.contents-kind { margin-left: 0.5rem; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faded); }
+
+/* Links between sections look like typed, underlined cross-references */
+button.ref {
+  display: inline;
+  padding: 0;
+  font: inherit;
+  color: #7a1712;
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+button.ref:hover { background: none; color: var(--string); text-decoration-style: solid; }
+.ref.missing { color: var(--ink-faded); text-decoration: line-through; cursor: help; }
+
+.report-section {
+  position: relative;
+  padding: 1.4rem 0 1.2rem;
+  border-top: 1px dashed var(--paper-shade);
+  scroll-margin-top: 1rem;
+  transition: background-color 0.6s;
+}
+.report-section.flash { background-color: rgba(201, 40, 30, 0.08); }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.section-head h2 { margin: 0 0 0.5rem; font-size: 1.35rem; line-height: 1.3; }
+.section-number { color: var(--ink-faded); }
+.section-kind { font-family: var(--font-display); font-size: 0.7rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--ink-faded); }
+.section-text { margin: 0 0 0.6rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.section-text.empty { color: var(--ink-faded); font-style: italic; }
+.section-url { margin: 0 0 0.5rem; overflow-wrap: anywhere; font-size: 0.9rem; }
+.section-url a { color: #2b4f8a; }
+.section-doc { margin: 0 0 0.6rem; }
+
+.section-photo { margin: 0.4rem 0 0.9rem; }
+.section-photo img {
+  display: block;
+  max-width: 100%;
+  max-height: 420px;
+  padding: 10px 10px 28px;
+  background: #fdfdfb;
+  box-shadow: 2px 4px 10px rgba(0,0,0,0.3);
+  transform: rotate(-0.6deg);
+  cursor: zoom-in;
+}
+
+.saved-copy { margin: 0.3rem 0 0.7rem; font-size: 0.9rem; }
+.saved-copy summary { cursor: pointer; font-family: var(--font-display); }
+.saved-copy p { white-space: pre-wrap; margin: 0.4rem 0 0; padding-left: 0.8rem; border-left: 3px solid var(--paper-shade); }
+
+.section-strings { margin: 0.6rem 0; padding: 0.6rem 0.9rem; background: rgba(201, 40, 30, 0.05); border-left: 3px solid var(--string); }
+.section-strings ul { margin: 0; padding-left: 1.1rem; }
+.section-strings li { margin: 0.15rem 0; }
+.section-mentions { margin: 0.5rem 0 0; font-size: 0.85rem; color: var(--ink-faded); }
+
+.section-tools { display: flex; gap: 0.35rem; margin-top: 0.7rem; opacity: 0; transition: opacity 0.15s; }
+.report-section:hover .section-tools,
+.section-tools:focus-within { opacity: 1; }
+.section-tools button { padding: 0.1rem 0.5rem; font-size: 0.75rem; }
+.section-tools button:disabled { opacity: 0.35; cursor: default; }
+
+.section-editor { display: flex; flex-direction: column; gap: 0.3rem; }
+.section-editor label { font-size: 0.8rem; color: var(--ink-faded); margin-top: 0.4rem; }
+.section-editor .actions { display: flex; gap: 0.5rem; margin-top: 0.7rem; }
+
+/* ---------- Printing the report: just the paper ---------- */
+@media print {
+  html, body { background: #fff !important; }
+  .board-toolbar, .section-tools, .error, .viewer { display: none !important; }
+  .report-paper { color: #111; }
+  .report-page, .report-scroll { height: auto; overflow: visible; background: none; padding: 0; }
+  .report-paper { box-shadow: none; background: none; max-width: none; padding: 0; }
+  .report-section { break-inside: avoid; }
+  button.ref { color: inherit; text-decoration: none; }
+}

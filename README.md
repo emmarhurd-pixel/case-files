@@ -14,31 +14,38 @@ A desktop-first web app for going down rabbit holes. Each rabbit hole is a case 
 
 ## What works right now
 
-- **The desk:** create case files and open them (crates replace this in step 5)
-- **The corkboard:** pin leads, drag them around (positions are saved), and click a card to edit it as a note or a source with an optional pasted copy
-- **Red string:** drag from one push pin to another to tie two cards together. Strings sag naturally, and clicking one opens a theory slip. Strings with a theory get a THEORY tag.
+- **The desk:** create, rename and shred (delete) case files, with titles typed right onto the manila folders
+- **The corkboard:** pin leads, drag them around (positions are saved), and click a card to edit it as a note or a source with an optional pasted copy. Long notes collapse behind "more" and stay open until closed.
+- **Evidence:** add photos and PDFs with a button or by dragging files onto the board. Photos become polaroids (shrunk in the browser before upload, turned upright, GPS data removed) and PDFs become stapled documents. Both open in an in-app viewer.
+- **Red string:** drag from one push pin to another to tie two cards together. Strings sag naturally, drape over the cards, and clicking one opens a theory slip. Strings with a theory get a THEORY tag.
+- **Case report:** the same evidence as typed pages, in an order you choose. Write `[[Section Title]]` in any note (or use the Insert reference picker) to link sections. Links jump to the section, renaming a section updates every link to it, and each section lists its red strings and where it's mentioned. Linked cards get dotted threads on the corkboard automatically. Prints cleanly.
 
 ## Build order
 
 1. ~~Schema + case file list~~
-2. Entries + uploads (images and PDFs via Supabase Storage)
-3. ~~Board: cards, positions, red string, theories~~ (first pass done)
-4. Case report view (TipTap) + references between entries
+2. ~~Entries + uploads (images and PDFs via Supabase Storage)~~
+3. ~~Board: cards, positions, red string, theories~~
+4. ~~Case report view + references between entries~~ (plain text with `[[links]]`; rich text could come later)
 5. Dashboard: crates, drag-and-drop (dnd-kit), pull out to the desk / file away
 6. Theme polish + demo crate for the portfolio
 
 ## Project layout
 
 ```
-app/page.tsx              the desk (temporary list)
-app/case/[id]/page.tsx    a single case
-components/Board.tsx      corkboard, data loading, edit panels
-components/EntryCard.tsx  cards + push pins
-components/RedStringEdge.tsx  sagging red string
-app/globals.css           theme tokens + all case-file styling
-lib/                      Supabase client + types
-supabase/schema.sql       database
-supabase/storage.sql      file storage for photos + PDFs
+app/page.tsx                    the desk
+app/case/[id]/page.tsx          a case's corkboard
+app/case/[id]/report/page.tsx   a case's report
+components/Board.tsx            corkboard, data loading, edit panels, uploads
+components/Report.tsx           case report: sections, editing, reordering
+components/EntryCard.tsx        cards + push pins (notes, sources, polaroids, documents)
+components/RedStringEdge.tsx    sagging red string, dotted reference threads
+components/EvidenceViewer.tsx   full-size photo / PDF reader
+app/globals.css                 theme tokens + all case-file styling
+lib/references.ts               [[links]]: finding, matching, renaming
+lib/storage.ts                  uploads, photo shrinking, file cleanup
+lib/                            Supabase client + types
+supabase/schema.sql             database
+supabase/storage.sql            file storage for photos + PDFs
 ```
 
 ## Notes
