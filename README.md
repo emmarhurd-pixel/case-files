@@ -14,7 +14,7 @@ A desktop-first web app for going down rabbit holes. Each rabbit hole is a case 
 
 ## What works right now
 
-- **The desk:** create, rename and shred (delete) case files, with titles typed right onto the manila folders
+- **The desk and the archive:** cases you're working on sit on the desk; the rest are filed in labeled cardboard crates on a shelf. Drag folders to rearrange the desk, drop them on a crate to file them, open a crate to flip through it and drag (or pull) files back out. "File away" sends a file back to the crate it came from. Crates can be relabeled, rearranged and thrown out (their files go back on the desk). Cases can be renamed and shredded from either place.
 - **The corkboard:** pin leads, drag them around (positions are saved), and click a card to edit it as a note or a source with an optional pasted copy. Long notes collapse behind "more" and stay open until closed.
 - **Evidence:** add photos and PDFs with a button or by dragging files onto the board. Photos become polaroids (shrunk in the browser before upload, turned upright, GPS data removed) and PDFs become stapled documents. Both open in an in-app viewer.
 - **Red string:** drag from one push pin to another to tie two cards together. Strings sag naturally, drape over the cards, and clicking one opens a theory slip. Strings with a theory get a THEORY tag.
@@ -26,13 +26,14 @@ A desktop-first web app for going down rabbit holes. Each rabbit hole is a case 
 2. ~~Entries + uploads (images and PDFs via Supabase Storage)~~
 3. ~~Board: cards, positions, red string, theories~~
 4. ~~Case report view + references between entries~~ (plain text with `[[links]]`; rich text could come later)
-5. Dashboard: crates, drag-and-drop (dnd-kit), pull out to the desk / file away
+5. ~~Dashboard: crates, drag-and-drop (dnd-kit), pull out to the desk / file away~~
 6. Theme polish + demo crate for the portfolio
 
 ## Project layout
 
 ```
-app/page.tsx                    the desk
+app/page.tsx                    the desk + archive
+components/desk/                dashboard: desk, crates, dragging (dnd-kit)
 app/case/[id]/page.tsx          a case's corkboard
 app/case/[id]/report/page.tsx   a case's report
 components/Board.tsx            corkboard, data loading, edit panels, uploads
