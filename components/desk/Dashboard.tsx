@@ -24,6 +24,7 @@ import {
 } from "@dnd-kit/sortable";
 import { supabase, supabaseConfigured, DEMO_OWNER_ID } from "@/lib/supabase";
 import { removeFiles } from "@/lib/storage";
+import { DEMO_CRATE_LABEL, loadDemo } from "@/lib/demo";
 import type { CaseFile, Crate } from "@/lib/types";
 import Folder, { FolderFace } from "./Folder";
 import CrateBox, { CrateFace } from "./CrateBox";
@@ -55,6 +56,8 @@ function DashboardInner() {
   const [newTitle, setNewTitle] = useState("");
   const [dragging, setDragging] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [loadingDemo, setLoadingDemo] = useState(false);
   // Stops the click at the end of a drag from also opening a case or crate
   const justDragged = useRef(false);
 
@@ -68,6 +71,7 @@ function DashboardInner() {
     if (err) return setError(err.message);
     setFiles(filesRes.data as CaseFile[]);
     setCrates(cratesRes.data as Crate[]);
+    setLoaded(true);
   }, [db]);
 
   useEffect(() => {
@@ -244,6 +248,20 @@ function DashboardInner() {
     if (failed?.error) setError(failed.error.message);
   }
 
+  // ---------- Demo cases (for trying the app / the portfolio) ----------
+  async function addDemo() {
+    setLoadingDemo(true);
+    try {
+      const position = crates.reduce((max, c) => Math.max(max, c.position), -1) + 1;
+      await loadDemo(db, DEMO_OWNER_ID, position);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+    await load(); // whatever got created shows up, even if something failed partway
+    setLoadingDemo(false);
+  }
+  const hasDemo = crates.some((c) => c.label === DEMO_CRATE_LABEL);
+
   // ---------- Dragging ----------
   const sensors = useSensors(
     // A small move is needed before a drag starts, so plain clicks still work
@@ -329,7 +347,7 @@ function DashboardInner() {
         {/* ---------- The desk: cases in use ---------- */}
         <SortableContext id="desk" items={deskFiles.map((f) => `file:${f.id}`)} strategy={rectSortingStrategy}>
           <DropArea id="desk" className="folders desk-surface">
-            {deskFiles.length === 0 && (
+            {loaded && deskFiles.length === 0 && (
               <p className="desk-empty">
                 The desk is clear. Open a new case, or pull one out of a crate.
               </p>
@@ -374,11 +392,16 @@ function DashboardInner() {
         <div className="archive-head">
           <h2>The Archive</h2>
           <button onClick={() => newCrate()}>+ New Crate</button>
+          {loaded && !hasDemo && (
+            <button className="demo-btn" onClick={addDemo} disabled={loadingDemo}>
+              {loadingDemo ? "Filing demo cases…" : "Load demo cases"}
+            </button>
+          )}
         </div>
 
         <SortableContext id="shelf" items={crates.map((c) => `crate:${c.id}`)} strategy={horizontalListSortingStrategy}>
           <div className="shelf">
-            {crates.length === 0 && (
+            {loaded && crates.length === 0 && (
               <p className="desk-empty">No crates yet. Make one, then drag finished cases into it.</p>
             )}
             {crates.map((c) => (

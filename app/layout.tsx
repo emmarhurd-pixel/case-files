@@ -1,4 +1,9 @@
 import type { Metadata } from "next";
+// Typewriter fonts, bundled with the app (no outside font service, works offline)
+import "@fontsource/special-elite/400.css";
+import "@fontsource/courier-prime/400.css";
+import "@fontsource/courier-prime/400-italic.css";
+import "@fontsource/courier-prime/700.css";
 import "./globals.css";
 
 export const metadata: Metadata = {

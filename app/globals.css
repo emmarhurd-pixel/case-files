@@ -25,7 +25,7 @@
 
   /* Textures (SVG noise, so no image files needed) */
   --cork-specks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.24 0 0 0 0 0.14 0 0 0 0 0.05 0 0 0 1.6 -0.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --cork-blotches: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.2 0 0 0 0 0.08 0 0 0 0.9 -0.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
+  --cork-blotches: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0125' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.2 0 0 0 0 0.08 0 0 0 0.9 -0.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
   --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.4 0 0 0 0 0.33 0 0 0 0 0.2 0 0 0 0.35 -0.08'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");
 
   --card-shadow: 2px 4px 8px rgba(0, 0, 0, 0.35);
@@ -246,6 +246,8 @@ textarea { resize: vertical; width: 100%; }
   flex: 1;
   background-color: var(--cork);
   background-image: var(--cork-specks), var(--cork-blotches);
+  /* the big blotches are stretched over the whole board instead of repeated, so no seams */
+  background-size: auto, 100% 100%;
   box-shadow: inset 0 0 0 14px #6e4a2a, inset 0 0 0 16px #4f3420, inset 0 0 50px rgba(0,0,0,0.45);
 }
 
@@ -764,3 +766,22 @@ input.crate-label { width: 92%; text-transform: none; transform: none; }
 .crate-picker button { text-align: left; font-size: 0.8rem; padding: 0.25rem 0.5rem; }
 .crate-picker input { width: 100%; font-size: 0.85rem; padding: 0.3rem 0.4rem; }
 .crate-picker .cancel { align-self: flex-end; text-align: center; }
+
+/* Hint on a brand-new, empty corkboard */
+.board-empty {
+  position: absolute;
+  top: 38%; left: 50%;
+  z-index: 5;
+  width: min(380px, 80%);
+  padding: 1rem 1.2rem;
+  transform: translate(-50%, -50%) rotate(-1.2deg);
+  pointer-events: none;
+  background: #fcfaf3;
+  background-image: var(--paper-grain);
+  box-shadow: 3px 6px 12px rgba(0,0,0,0.35);
+  text-align: center;
+}
+.board-empty p { margin: 0.3rem 0; font-size: 0.9rem; }
+.board-empty p:first-child { font-family: var(--font-display); font-size: 1.15rem; }
+.archive-head .demo-btn { margin-left: auto; background: transparent; color: var(--paper); border-color: rgba(244, 236, 216, 0.45); box-shadow: none; }
+.archive-head .demo-btn:hover { background: rgba(244, 236, 216, 0.1); }

@@ -63,6 +63,7 @@ function BoardInner({ caseId }: { caseId: string }) {
   const [uploading, setUploading] = useState(0);
   const [dropping, setDropping] = useState(false); // files dragged over the board
   const fileInput = useRef<HTMLInputElement>(null);
+  const [loaded, setLoaded] = useState(false);
 
   // ---------- Load the case ----------
   useEffect(() => {
@@ -77,10 +78,16 @@ function BoardInner({ caseId }: { caseId: string }) {
       setTitle(caseRes.data.title);
       setNodes((entriesRes.data as Entry[]).map(toNode));
       setEdges((connRes.data as Connection[]).map(toEdge));
+      setLoaded(true);
       // Saved now so a "recently opened" shelf or auto-filing is easy later
       db.from("case_files").update({ last_opened_at: new Date().toISOString() }).eq("id", caseId).then();
     })();
   }, [caseId, db, setNodes, setEdges]);
+
+  // The browser tab shows which case this is
+  useEffect(() => {
+    if (title) document.title = `${title} · Corkboard · Case Files`;
+  }, [title]);
 
   // ---------- Cards ----------
   // Where a new card goes in the case report: after everything else.
@@ -364,6 +371,15 @@ function BoardInner({ caseId }: { caseId: string }) {
         onDrop={onDrop}
       >
         {dropping && <div className="drop-hint">Drop photos or PDFs to pin them here</div>}
+        {loaded && nodes.length === 0 && !dropping && (
+          <div className="board-empty">
+            <p>An empty board.</p>
+            <p>
+              Pin a lead to start a note, or drag photos and PDFs straight onto the cork. Then tie cards together by
+              dragging from one push pin to another.
+            </p>
+          </div>
+        )}
         <ReactFlow
           nodes={nodes}
           edges={allEdges}

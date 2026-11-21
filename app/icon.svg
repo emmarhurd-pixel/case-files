@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- push pin on a scrap of cork: the browser tab icon -->
+  <rect x="4" y="4" width="56" height="56" rx="10" fill="#b8865b"/>
+  <path d="M33 34 L22 54" stroke="#9a9a9a" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="35" cy="29" rx="15" ry="6" fill="#000" opacity="0.25"/>
+  <circle cx="32" cy="24" r="15" fill="#c9281e"/>
+  <circle cx="27" cy="19" r="5" fill="#ffb3ab" opacity="0.85"/>
+</svg>

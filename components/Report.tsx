@@ -54,6 +54,11 @@ function ReportInner({ caseId }: { caseId: string }) {
     })();
   }, [caseId, db]);
 
+  // The browser tab shows which case this is
+  useEffect(() => {
+    if (title) document.title = `${title} · Case Report · Case Files`;
+  }, [title]);
+
   const ordered = useMemo(() => [...entries].sort(byReportOrder), [entries]);
   const number = (id: string) => ordered.findIndex((e) => e.id === id) + 1;
 
